@@ -1,0 +1,38 @@
+<style>
+  @media (max-width: 450px) {
+    emoji-picker {
+      max-width: 100%;
+      --num-columns: 6;
+      --category-emoji-size: 1.125rem;
+    }
+  }
+</style>
+
+<script lang="ts">
+  import "emoji-picker-element"
+  import type {Emoji} from "emoji-picker-element/shared"
+  import {onMount} from "svelte"
+
+  interface Props {
+    onClick: (emoji: Emoji) => void
+  }
+
+  const {onClick}: Props = $props()
+
+  let element: Element | undefined = $state()
+
+  const onEmojiClick = (event: Event) => {
+    const detail = (event as CustomEvent<Emoji>).detail
+    onClick(detail)
+  }
+
+  onMount(() => {
+    element?.addEventListener("emoji-click", onEmojiClick)
+
+    return () => {
+      element?.removeEventListener("emoji-click", onEmojiClick)
+    }
+  })
+</script>
+
+<emoji-picker bind:this={element} class="m-auto"></emoji-picker>

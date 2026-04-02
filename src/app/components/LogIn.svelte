@@ -1,0 +1,118 @@
+<script lang="ts">
+  import {getNip07} from "@welshman/signer"
+  import {addSession, type Session, makeNip07Session} from "@welshman/app"
+  import Widget from "@assets/icons/widget-2.svg?dataurl"
+  import Key from "@assets/icons/key-minimalistic.svg?dataurl"
+  import Cpu from "@assets/icons/cpu-bolt.svg?dataurl"
+  import Compass from "@assets/icons/compass-big.svg?dataurl"
+  import Icon from "@lib/components/Icon.svelte"
+  import Link from "@lib/components/Link.svelte"
+  import Button from "@lib/components/Button.svelte"
+  import SignUp from "@app/components/SignUp.svelte"
+  import InfoNostr from "@app/components/InfoNostr.svelte"
+  import LogInBunker from "@app/components/LogInBunker.svelte"
+  import LogInPassword from "@app/components/LogInPassword.svelte"
+  import {pushModal, clearModals} from "@app/util/modal"
+  import {PLATFORM_NAME, BURROW_URL} from "@app/core/state"
+  import {pushToast} from "@app/util/toast"
+  import {setChecked} from "@app/util/notifications"
+
+  let loading: string | undefined = $state()
+
+  const disabled = $derived(loading ? true : undefined)
+
+  const signUp = () => pushModal(SignUp)
+
+  const onSuccess = async (session: Session) => {
+    addSession(session)
+    pushToast({message: "Successfully logged in!"})
+    setChecked("*")
+    clearModals()
+  }
+
+  const loginWithNip07 = async () => {
+    loading = "nip07"
+
+    try {
+      const pubkey = await getNip07()?.getPublicKey()
+
+      if (pubkey) {
+        await onSuccess(makeNip07Session(pubkey))
+      } else {
+        pushToast({
+          theme: "error",
+          message: "Something went wrong! Please try again.",
+        })
+      }
+    } finally {
+      loading = undefined
+    }
+  }
+
+  const loginWithPassword = () => pushModal(LogInPassword)
+
+  const loginWithBunker = () => pushModal(LogInBunker)
+
+  const hasSigner = $derived(Boolean(getNip07()))
+</script>
+
+<div class="column gap-4" data-testid="login-modal">
+  <h1 class="heading">Log in with Nostr</h1>
+  <p class="m-auto max-w-sm text-center">
+    {PLATFORM_NAME} is built using the
+    <Button class="link" onclick={() => pushModal(InfoNostr)}>nostr protocol</Button>, which allows
+    you to own your social identity.
+  </p>
+  {#if getNip07()}
+    <Button {disabled} onclick={loginWithNip07} class="btn btn-primary">
+      {#if loading === "nip07"}
+        <span class="loading loading-spinner mr-3"></span>
+      {:else}
+        <Icon icon={Widget} />
+      {/if}
+      Log in with Extension
+    </Button>
+  {/if}
+  {#if BURROW_URL && !hasSigner}
+    <Button {disabled} onclick={loginWithPassword} class="btn btn-primary">
+      {#if loading === "password"}
+        <span class="loading loading-spinner mr-3"></span>
+      {:else}
+        <Icon icon={Key} />
+      {/if}
+      Log in with Password
+    </Button>
+  {/if}
+  <Button
+    onclick={loginWithBunker}
+    {disabled}
+    data-testid="login-option-bunker"
+    class="btn {hasSigner || BURROW_URL ? 'btn-neutral' : 'btn-primary'}">
+    <Icon icon={Cpu} />
+    Log in with Remote Signer
+  </Button>
+  {#if BURROW_URL && hasSigner}
+    <Button {disabled} onclick={loginWithPassword} class="btn">
+      {#if loading === "password"}
+        <span class="loading loading-spinner mr-3"></span>
+      {:else}
+        <Icon icon={Key} />
+      {/if}
+      Log in with Password
+    </Button>
+  {/if}
+  {#if !hasSigner || !BURROW_URL}
+    <Link
+      external
+      {disabled}
+      href="https://nostrapps.com#signers"
+      class="btn {hasSigner || BURROW_URL ? '' : 'btn-neutral'}">
+      <Icon icon={Compass} />
+      Browse Signer Apps
+    </Link>
+  {/if}
+  <div class="text-sm">
+    Need an account?
+    <Button class="link" onclick={signUp}>Register instead</Button>
+  </div>
+</div>

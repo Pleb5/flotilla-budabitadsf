@@ -1,0 +1,40 @@
+<script lang="ts">
+  import {call, displayUrl} from "@welshman/lib"
+  import {isRelayUrl} from "@welshman/util"
+  import {preventDefault} from "@lib/html"
+  import LinkRound from "@assets/icons/link-round.svg?dataurl"
+  import Icon from "@lib/components/Icon.svelte"
+  import Link from "@lib/components/Link.svelte"
+  import ContentLinkDetail from "@app/components/ContentLinkDetail.svelte"
+  import {pushModal} from "@app/util/modal"
+  import {PLATFORM_URL, isPlatformRelay} from "@app/core/state"
+  import {makeSpacePath} from "@app/util/routes"
+
+  const {value} = $props()
+
+  const url = value.url.toString()
+  const [href, external] = call(() => {
+    if (isRelayUrl(url)) {
+      if (isPlatformRelay(url)) return [makeSpacePath(url), false]
+      return [url, true]
+    }
+    if (url.startsWith(PLATFORM_URL)) return [url.replace(PLATFORM_URL, ""), false]
+
+    return [url, true]
+  })
+
+  const expand = () => pushModal(ContentLinkDetail, {url}, {fullscreen: true})
+</script>
+
+{#if url.match(/\.(jpe?g|png|gif|webp)$/)}
+  <!-- Use a real link so people can copy the href -->
+  <a href={url} class="link-content whitespace-nowrap" onclick={preventDefault(expand)}>
+    <Icon icon={LinkRound} size={3} class="inline-block" />
+    {displayUrl(url)}
+  </a>
+{:else}
+  <Link {external} {href} class="link-content whitespace-nowrap">
+    <Icon icon={LinkRound} size={3} class="inline-block" />
+    {displayUrl(url)}
+  </Link>
+{/if}
